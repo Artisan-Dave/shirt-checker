@@ -1,52 +1,57 @@
+import { useState } from 'react'
+import {
+    StyleSheet,
+    View,
+    Text,
+    Button,
+    Image
+} from 'react-native'
 
-import { useState } from 'react';
-import { StyleSheet, View, Text, Button } from 'react-native';
-import { CameraView, useCameraPermissions } from 'expo-camera';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
 
-export default function App() {
-    const [permission, requestPermission] = useCameraPermissions();
-    const [facing, setFacing] = useState('back');
+import TshirtCropper from './TshirtCropper';
 
-    if (!permission) {
-        return <View />;
-    }
+export default function App () {
+    const [image, setImage] = useState(null);
 
-    if (!permission.granted) {
-        return (
-            <SafeAreaView style={styles.container}>
-                <Text>We need camera permission to continue.</Text>
-                <Button
-                    title="Allow Camera"
-                    onPress={requestPermission}
-                />
-            </SafeAreaView>
-        );
-    }
+    const uploadPhoto = async () => {
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            allowsEditing: false,
+            quality: 1,
+        });
+
+        if(!result.canceled) {
+            setImage(result.assets[0].uri);
+        }
+    };
 
     return (
         <View style={styles.container}>
-            <CameraView
-                style={styles.camera}
-                facing={facing}
-                onCameraReady={() => {
-                    console.log("Camera is ready!");
-                }}
-                onMountError={(error) => {
-                    console.log("Camera error:", error);
-                }}
+            <Text style={styles.title}>Shirt Checker</Text>
+
+            <Text style={styles.subtitle}>
+                Find your ideal shirt color
+            </Text>
+
+            <Button
+                title="Upload photo"
+                onPress={uploadPhoto}
             />
 
-            <View style={styles.controls}>
-                <Button
-                    title="Flip Camera"
-                    onPress={() => {
-                        setFacing(current =>
-                            current === 'back' ? 'front' : 'back'
-                        );
-                    }}
-                />
-            </View>
+            {image && (
+                <View style={styles.previewContainer}>
+                    <Image
+                        source={{ uri: image }}
+                        style={styles.preview}
+                        resizeMode="contain"
+                    />
+
+                    <View style={styles.cropper}>
+                        <TshirtCropper />
+                    </View>
+                </View>
+            )}
         </View>
     );
 }
@@ -54,20 +59,40 @@ export default function App() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#000',
+        backgroundColor: '#fff',
+        justifyContent: 'center',
+        alignItems: 'center',
         padding: 20,
-        gap: 12,
     },
-    camera: {
-        flex: 1,
+
+    title: {
+        fontSize: 28,
+        fontWeight: 'bold',
+        marginBottom: 10,
     },
-    controls: {
-      position: 'absolute',
-      bottom: 40,
-      alignSelf: 'center',
-      backgroundColor: 'rgba(0, 0, 0, 0.6)',
-      paddingHorizontal: 20,
-      paddingVertical: 12,
-      borderRadius: 30,
+
+    subtitle: {
+        fontSize: 16,
+        color: '#666',
+        marginBottom: 30,
     },
-});
+
+    preview: {
+        width: '100%',
+        height: 400,
+        marginTop: 25,
+    },
+
+    previewContainer: {
+        width: '100%',
+        height: 400,
+        marginTop: 25,
+        position: 'relative',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+
+    cropper: {
+        position: 'absolute',
+    },
+})
